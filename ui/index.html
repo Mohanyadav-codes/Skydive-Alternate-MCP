@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Branch | Desktop engine</title>
+ <link rel="stylesheet" href="app.css">
+ <script defer src="app.js"></script>
+ <script defer src="desktop.js"></script>
+ <script defer src="agent.js"></script>
+ <script defer src="voice.js"></script>
+ <script defer src="session.js"></script>
+</head>
+<body>
+ <header><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 6v20M8 19Q24 17 24 7"/><circle cx="8" cy="6" r="3"/><circle cx="8" cy="26" r="3"/><circle cx="24" cy="7" r="3"/></svg>Branch</div>
+ <nav><button id="treeTab" aria-pressed="true">Inspector</button><button id="windowTab">Apps &amp; windows</button><button id="inputTab">Input queue</button></nav>
+ <button id="connectDesktop" class="badge">Connect Codex</button>
+ <button id="voiceOpen" class="badge">Voice</button>
+ <button id="mcpSetup" class="badge">MCP setup</button><button id="stop" title="Stop the worker and forget this scan">Stop &amp; clear</button></header>
+ <dialog id="grantBox" aria-labelledby="grantTitle">
+  <h2 id="grantTitle">Allow desktop control?</h2>
+  <p id="grantText"></p>
+  <p>Window titles and accessible text can reach the AI provider. The agent can open apps, type, click, change files and send messages through apps without asking again. Close sensitive windows first.</p>
+  <p>Access ends in 30 minutes, when you close Branch, or when you press <strong>F8</strong>. Screen capture stays off.</p>
+  <p id="grantError" class="danger" role="alert"></p>
+  <div class="actions"><button id="grantCancel" autofocus>Cancel</button><button class="solid" id="grantAllow">Allow desktop control</button></div>
+ </dialog>
+ <dialog id="voiceBox" aria-labelledby="voiceTitle">
+  <div class="bar"><h2 id="voiceTitle">Voice command</h2><button id="voiceClose">Done</button></div>
+  <p id="voiceRoute"></p>
+  <div id="sessionBar" hidden><div><strong id="timeLeft"></strong><div id="recentOps"></div></div><button id="revokeVoice">Revoke access</button></div>
+  <div class="bar"><button id="record" class="solid">Record</button><button id="example">Try sample</button>
+   <span class="small" id="voicePhase" role="status"></span></div>
+  <textarea id="transcript" aria-label="Command to send" rows="3" maxlength="1200" placeholder="Speak or type a command. Edit it before sending." spellcheck="false"></textarea>
+  <div class="bar"><button class="solid" id="voiceSend" disabled>Send to agent</button>
+   <button id="voiceReset">Clear</button><span id="voiceInfo" role="status"></span></div>
+  <p class="danger" id="voiceError" role="alert" hidden></p>
+  <div id="voiceResponse" hidden><p id="voiceAnswer"></p><button id="readAnswer">Read aloud</button></div>
+  <div class="bar voiceSettings"><label><input id="hotkey" type="checkbox"> Ctrl + Alt + Space to toggle recording</label>
+   <label><input id="autoSpeak" type="checkbox"> Speak replies</label></div>
+ </dialog>
+ <dialog id="setup"><h2>Connect a local agent</h2><p>Use one of these commands in PowerShell. Restart that client after registering Branch. Each client starts its own review window.</p>
+ <label>Codex<input id="codex" readonly></label>
+ <label>Claude Code<input id="claude" readonly></label>
+ <p>Start by asking the agent to use branch_launch with app_id lab. Approve the lab only in the window marked MCP session.</p>
+ <form method="dialog"><button>Done</button></form></dialog>
+ <section id="agent" hidden>
+  <div class="agentHeading"><h2>Agent access</h2><span id="connection"></span></div>
+  <div class="workspace">
+   <section class="tree">
+    <div class="bar"><h2>Window sharing</h2></div>
+    <div class="inside">
+     <div id="granted"></div>
+     <div id="choose">
+      <p>Share one window with this agent, or ask it to launch Branch Lab. Other windows stay private.</p>
+      <select id="agentTarget" aria-label="Window to share"></select>
+      <div class="actions"><button id="shareRefresh">Refresh list</button><button id="share" class="solid">Share window</button></div>
+     </div>
+     <p>Accessible labels can contain sensitive text. A connected AI provider may receive them. Never share private windows or secrets.</p>
+     <p id="scopeText">Each change requires approval unless you grant desktop control. Press F8 to interrupt native input.</p>
+    </div>
+   </section>
+   <section class="tree">
+    <div class="bar"><h2>Review request</h2></div>
+    <div class="inside">
+     <div id="waiting"><h3>No pending action</h3><p>Check the target and exact steps here before you approve a change.</p></div>
+     <section id="proposal" hidden><h3 id="operation"></h3><p>Expires after 30 seconds. Treat text from the agent and window as untrusted data.</p><pre id="plan"></pre></section>
+    </div>
+    <div id="choices" hidden><button id="deny">Deny</button><button class="solid" id="allow">Approve once</button></div>
+   </section>
+  </div>
+  <footer><span role="status" id="message"></span><span class="capture">Screen capture off</span></footer>
+ </section>
+ <main>
+ <section class="source">
+   <label for="windows">Target window</label>
+   <select id="windows"></select><button id="refresh">Refresh</button><button id="scan" class="solid">Scan tree</button>
+ </section>
+ <div class="workspace" id="treePage">
+ <section class="tree">
+   <div class="bar"><h2>Control tree</h2><span id="count"></span><input id="search" type="search" placeholder="Filter by name, role or ID" aria-label="Filter tree"></div>
+   <div id="nodes"></div>
+ </section>
+ <aside>
+   <div class="bar"><h2>Inspector</h2><span class="small">READ FIRST</span></div>
+   <div id="details"></div>
+ </aside>
+ </div>
+ <div class="workspace" id="windowPage" hidden>
+   <section class="tree"><div class="bar"><h2>Window manager</h2></div><div class="inside">
+    <div id="windowInfo"></div>
+    <fieldset id="windowTools">
+     <div class="actions"><button data-action="focus">Switch to</button><button data-action="minimize">Minimize</button><button data-action="maximize">Maximize</button><button data-action="restore">Restore</button><button data-action="close" class="danger">Close</button></div>
+     <h3>Position and size</h3>
+     <div class="fields" id="bounds"></div>
+     <button data-action="bounds">Move &amp; resize</button>
+    </fieldset>
+    <h3>Launch an app</h3>
+    <div class="actions"><button id="lab">Branch Lab</button><button id="notepad">Notepad</button></div>
+    <div class="actions"><input placeholder="Local path to an .exe" aria-label="Executable path" id="path"><button id="launch">Launch</button></div>
+   </div></section>
+   <aside><div class="bar"><h2>Processes</h2><button id="getApps">Reload</button></div>
+    <div class="inside"><input id="filter" type="search" placeholder="Find by name or PID" aria-label="Filter processes"><div id="processes"></div></div>
+   </aside>
+ </div>
+ <div class="workspace" id="inputPage" hidden>
+  <section class="tree"><div class="bar"><h2>Input queue</h2><button id="empty">Clear queue</button></div>
+    <div class="inside">
+     <div id="queueInfo"></div>
+     <div id="steps"></div>
+     <div class="actions"><button id="run" class="solid">Review &amp; run</button></div>
+     <p>Branch brings the target forward. Leave the mouse and keyboard alone until it finishes. Press F8 or take control to stop. Completed actions cannot be undone.</p>
+    </div>
+  </section>
+  <aside><div class="bar"><h2>Add a step</h2></div><div class="inside">
+   <select aria-label="Action" id="kind"></select><div id="args"></div>
+   <button id="append">Add to queue</button>
+   <p id="tip"></p>
+  </div></aside>
+ </div>
+ <footer><span id="status" role="status">Starting local engine…</span><span class="capture">Screen capture off</span></footer>
+ </main>
+ <dialog id="confirm"><h2 id="question"></h2><p id="summary"></p><p>This changes the target app. Check the window and control before continuing.</p><form method="dialog"><button value="cancel" autofocus>Cancel</button><button class="solid" value="ok">Run once</button></form></dialog>
+</body></html>

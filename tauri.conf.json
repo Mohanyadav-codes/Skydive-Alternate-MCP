@@ -1,0 +1,28 @@
+{
+  "productName": "Branch",
+  "version": "0.6.1",
+  "identifier": "local.mohanbuilds.branch",
+  "build": {
+    "frontendDist": "ui"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Branch  /  Desktop engine",
+        "width": 1120,
+        "height": 740,
+        "minWidth": 800,
+        "minHeight": 580
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": [
+      "icons/icon.ico"
+    ]
+  }
+}
